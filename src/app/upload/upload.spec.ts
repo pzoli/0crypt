@@ -43,7 +43,7 @@ describe('Upload', () => {
 
     component.onCustomUpload(event, fileUpload);
 
-    httpTesting.expectNone('/api/upload');
+    httpTesting.expectNone('http://localhost:8888/upload');
   });
 
   it('sends the captcha response with the upload', () => {
@@ -55,13 +55,14 @@ describe('Upload', () => {
 
     component.onCustomUpload(event, fileUpload);
 
-    const request = httpTesting.expectOne('/api/upload');
+    const request = httpTesting.expectOne('http://localhost:8888/upload');
     expect((request.request.body as FormData).get('g-recaptcha-response')).toBe('verified-token');
     expect((request.request.body as FormData).getAll('targetemail')).toEqual([
       'one@example.com',
       'two@example.com',
     ]);
     expect((request.request.body as FormData).get('userpassword')).toBe('upload-secret');
+    expect(request.request.withCredentials).toBe(true);
     expect(component.captchaToken).toBeNull();
     request.flush({ uploaded: true });
     expect(fileUpload.clear).toHaveBeenCalledOnce();

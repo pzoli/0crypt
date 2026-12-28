@@ -12,6 +12,10 @@ import { GoogleRecaptcha } from './google-recaptcha';
 })
 export class Upload {
   private readonly http = inject(HttpClient);
+  private readonly uploadUrl =
+    window.location.hostname === 'localhost'
+      ? 'http://localhost:8888/upload'
+      : 'https://integrity.exprog.hu:8888/api/upload';
   @ViewChild(GoogleRecaptcha) private captcha?: GoogleRecaptcha;
   readonly recaptchaSiteKey = '6Ldc-1IuAAAAACJ4nYOkr_dq6m-WPHYZJ2cNQOLg';
   captchaToken: string | null = null;
@@ -63,7 +67,8 @@ export class Upload {
 
     // FONTOS: ne állíts be manuálisan 'Content-Type: multipart/form-data' headert!
     this.http
-      .post('/api/upload', formData, {
+      .post(this.uploadUrl, formData, {
+        withCredentials: true,
         reportProgress: true,
         observe: 'events',
       })

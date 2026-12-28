@@ -59,8 +59,7 @@
               "buildTarget": "0crypt:build:production"
             },
             "development": {
-              "buildTarget": "0crypt:build:development",
-              "proxyConfig": "proxy.conf.json"
+              "buildTarget": "0crypt:build:development"
             }
           },
           "defaultConfiguration": "development"

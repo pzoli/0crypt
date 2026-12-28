@@ -12,6 +12,7 @@ ng serve
 ```
 
 Once the server is running, open your browser and navigate to `http://localhost:4200/`. The application will automatically reload whenever you modify any of the source files.
+File uploads connect directly to Spring Boot without an Angular proxy. Local development uses `http://localhost:8888`; hosted clients use `https://integrity.exprog.hu:8888/api/upload`.
 
 ## Code scaffolding
 
@@ -48,6 +49,8 @@ ng test
 ## Upload reCAPTCHA
 
 The upload page uses Google reCAPTCHA v2. The response token is sent to `/api/upload` as the `g-recaptcha-response` multipart field; the backend must validate it with Google's verification API and a secret key before accepting the upload. Keep that secret on the server, never in the Angular app.
+
+The Spring Boot upload session is retained across page reloads and expires after 30 minutes of inactivity.
 
 ## Running end-to-end tests
 
