@@ -49,14 +49,30 @@ describe('Upload', () => {
   it('sends the captcha response with the upload', () => {
     const fileUpload = { clear: vi.fn() } as unknown as FileUpload;
     const event = { files: [new File(['contents'], 'file.txt')] } as FileUploadHandlerEvent;
+    component.emails = [' one@example.com ', '', 'two@example.com'];
+    component.userPassword = 'upload-secret';
     component.onCaptchaResolved('verified-token');
 
     component.onCustomUpload(event, fileUpload);
 
     const request = httpTesting.expectOne('/api/upload');
     expect((request.request.body as FormData).get('g-recaptcha-response')).toBe('verified-token');
+    expect((request.request.body as FormData).getAll('targetemail')).toEqual([
+      'one@example.com',
+      'two@example.com',
+    ]);
+    expect((request.request.body as FormData).get('userpassword')).toBe('upload-secret');
     expect(component.captchaToken).toBeNull();
     request.flush({ uploaded: true });
     expect(fileUpload.clear).toHaveBeenCalledOnce();
+  });
+
+  it('keeps at least one email field available', () => {
+    component.removeEmail(0);
+
+    expect(component.emails).toEqual(['']);
+
+    component.addEmail(0);
+    expect(component.emails).toEqual(['', '']);
   });
 });

@@ -1,10 +1,11 @@
 import { Component, inject, ViewChild } from '@angular/core';
 import { HttpClient, HttpEventType } from '@angular/common/http';
+import { FormsModule } from '@angular/forms';
 import { FileUpload, FileUploadHandlerEvent, FileUploadModule } from 'primeng/fileupload';
 import { GoogleRecaptcha } from './google-recaptcha';
 
 @Component({
-  imports: [FileUploadModule, GoogleRecaptcha],
+  imports: [FileUploadModule, FormsModule, GoogleRecaptcha],
   selector: 'app-upload',
   styleUrl: './upload.css',
   templateUrl: './upload.html',
@@ -16,6 +17,18 @@ export class Upload {
   captchaToken: string | null = null;
   uploading = false;
   progress = 0;
+  userPassword = '';
+  emails = [''];
+
+  addEmail(index: number): void {
+    this.emails.splice(index + 1, 0, '');
+  }
+
+  removeEmail(index: number): void {
+    if (this.emails.length > 1) {
+      this.emails.splice(index, 1);
+    }
+  }
 
   onCaptchaResolved(token: string | null): void {
     this.captchaToken = token;
@@ -30,9 +43,14 @@ export class Upload {
     const formData = new FormData();
 
     // 1. Opcionális form mezők -> a WebFluxban FormPartEvent-ként érkeznek
-    formData.append('userId', '42');
-    formData.append('description', 'Nagy fájl feltöltése');
+    formData.append('userpassword', this.userPassword);
     formData.append('g-recaptcha-response', captchaToken);
+    for (const email of this.emails) {
+      const trimmedEmail = email.trim();
+      if (trimmedEmail) {
+        formData.append('targetemail', trimmedEmail);
+      }
+    }
 
     // 2. Fájlok hozzáadása -> a WebFluxban FilePartEvent-ként érkeznek
     for (const file of event.files) {

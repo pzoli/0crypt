@@ -3,6 +3,39 @@
   (verified)="onCaptchaResolved($event)"
 />
 
+<div class="password-field">
+  <label for="upload-password">Jelszó</label>
+  <input
+    id="upload-password"
+    type="password"
+    autocomplete="new-password"
+    [(ngModel)]="userPassword"
+    [ngModelOptions]="{ standalone: true }"
+  />
+</div>
+
+<section class="email-list" aria-label="E-mail címek">
+  @for (email of emails; track $index; let i = $index) {
+    <div class="email-row">
+      <label [for]="'upload-email-' + i">E-mail cím</label>
+      <input
+        [id]="'upload-email-' + i"
+        type="email"
+        autocomplete="email"
+        [(ngModel)]="emails[i]"
+        [ngModelOptions]="{ standalone: true }"
+      />
+      <button type="button" aria-label="E-mail cím hozzáadása" (click)="addEmail(i)">+</button>
+      <button
+        type="button"
+        aria-label="E-mail cím törlése"
+        [disabled]="emails.length === 1"
+        (click)="removeEmail(i)"
+      >-</button>
+    </div>
+  }
+</section>
+
 <p-fileupload
   #fileUpload
   name="file"
