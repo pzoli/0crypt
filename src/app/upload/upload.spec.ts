@@ -1,0 +1,62 @@
+import { ComponentFixture, TestBed } from '@angular/core/testing';
+import { provideHttpClient } from '@angular/common/http';
+import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
+import { FileUpload, FileUploadHandlerEvent } from 'primeng/fileupload';
+import { Upload } from './upload';
+
+describe('Upload', () => {
+  let component: Upload;
+  let fixture: ComponentFixture<Upload>;
+  let httpTesting: HttpTestingController;
+
+  beforeEach(async () => {
+    window.grecaptcha = {
+      ready: (callback) => callback(),
+      render: () => 1,
+      reset: () => undefined,
+    };
+
+    await TestBed.configureTestingModule({
+      imports: [Upload],
+      providers: [provideHttpClient(), provideHttpClientTesting()],
+    }).compileComponents();
+
+    fixture = TestBed.createComponent(Upload);
+    component = fixture.componentInstance;
+    httpTesting = TestBed.inject(HttpTestingController);
+    fixture.detectChanges();
+    await fixture.whenStable();
+  });
+
+  afterEach(() => {
+    httpTesting.verify();
+    delete window.grecaptcha;
+  });
+
+  it('should create', () => {
+    expect(component).toBeTruthy();
+  });
+
+  it('does not upload without a captcha response', () => {
+    const fileUpload = { clear: vi.fn() } as unknown as FileUpload;
+    const event = { files: [new File(['contents'], 'file.txt')] } as FileUploadHandlerEvent;
+
+    component.onCustomUpload(event, fileUpload);
+
+    httpTesting.expectNone('/api/upload');
+  });
+
+  it('sends the captcha response with the upload', () => {
+    const fileUpload = { clear: vi.fn() } as unknown as FileUpload;
+    const event = { files: [new File(['contents'], 'file.txt')] } as FileUploadHandlerEvent;
+    component.onCaptchaResolved('verified-token');
+
+    component.onCustomUpload(event, fileUpload);
+
+    const request = httpTesting.expectOne('/api/upload');
+    expect((request.request.body as FormData).get('g-recaptcha-response')).toBe('verified-token');
+    expect(component.captchaToken).toBeNull();
+    request.flush({ uploaded: true });
+    expect(fileUpload.clear).toHaveBeenCalledOnce();
+  });
+});

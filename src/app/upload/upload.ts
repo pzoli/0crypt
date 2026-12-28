@@ -1,0 +1,70 @@
+import { Component, inject, ViewChild } from '@angular/core';
+import { HttpClient, HttpEventType } from '@angular/common/http';
+import { FileUpload, FileUploadHandlerEvent, FileUploadModule } from 'primeng/fileupload';
+import { GoogleRecaptcha } from './google-recaptcha';
+
+@Component({
+  imports: [FileUploadModule, GoogleRecaptcha],
+  selector: 'app-upload',
+  styleUrl: './upload.css',
+  templateUrl: './upload.html',
+})
+export class Upload {
+  private readonly http = inject(HttpClient);
+  @ViewChild(GoogleRecaptcha) private captcha?: GoogleRecaptcha;
+  readonly recaptchaSiteKey = '6Ldc-1IuAAAAACJ4nYOkr_dq6m-WPHYZJ2cNQOLg';
+  captchaToken: string | null = null;
+  uploading = false;
+  progress = 0;
+
+  onCaptchaResolved(token: string | null): void {
+    this.captchaToken = token;
+  }
+
+  onCustomUpload(event: FileUploadHandlerEvent, fileUpload: FileUpload): void {
+    const captchaToken = this.captchaToken;
+    if (!captchaToken || this.uploading || event.files.length === 0) {
+      return;
+    }
+
+    const formData = new FormData();
+
+    // 1. Opcionális form mezők -> a WebFluxban FormPartEvent-ként érkeznek
+    formData.append('userId', '42');
+    formData.append('description', 'Nagy fájl feltöltése');
+    formData.append('g-recaptcha-response', captchaToken);
+
+    // 2. Fájlok hozzáadása -> a WebFluxban FilePartEvent-ként érkeznek
+    for (const file of event.files) {
+      formData.append('file', file, file.name);
+    }
+
+    this.captchaToken = null;
+    this.captcha?.reset();
+    this.uploading = true;
+
+    // FONTOS: ne állíts be manuálisan 'Content-Type: multipart/form-data' headert!
+    this.http
+      .post('/api/upload', formData, {
+        reportProgress: true,
+        observe: 'events',
+      })
+      .subscribe({
+        next: (httpEvent) => {
+          if (httpEvent.type === HttpEventType.UploadProgress && httpEvent.total) {
+            this.progress = Math.round((100 * httpEvent.loaded) / httpEvent.total);
+          } else if (httpEvent.type === HttpEventType.Response) {
+            console.log('Szerver válasza:', httpEvent.body);
+            this.progress = 0;
+            this.uploading = false;
+            fileUpload.clear(); // sikeres feltöltés után üríti a kiválasztott fájlokat
+          }
+        },
+        error: (err) => {
+          console.error('Feltöltési hiba:', err);
+          this.progress = 0;
+          this.uploading = false;
+        },
+      });
+  }
+}

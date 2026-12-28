@@ -1,0 +1,21 @@
+<app-google-recaptcha
+  [siteKey]="recaptchaSiteKey"
+  (verified)="onCaptchaResolved($event)"
+/>
+
+<p-fileupload
+  #fileUpload
+  name="file"
+  [customUpload]="true"
+  [multiple]="true"
+  [showUploadButton]="!!captchaToken && !uploading"
+  [showCancelButton]="true"
+  (uploadHandler)="onCustomUpload($event, fileUpload)"
+  chooseLabel="Fájlok kiválasztása"
+  uploadLabel="Feltöltés"
+  cancelLabel="Mégse"
+/>
+
+@if (progress > 0) {
+  <p>Feltöltés állapota: {{ progress }}%</p>
+}
