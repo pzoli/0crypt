@@ -1,11 +1,12 @@
 import { Component, inject, ViewChild } from '@angular/core';
 import { HttpClient, HttpEventType } from '@angular/common/http';
 import { FormsModule } from '@angular/forms';
+import { RouterLink } from '@angular/router';
 import { FileUpload, FileUploadHandlerEvent, FileUploadModule } from 'primeng/fileupload';
 import { GoogleRecaptcha } from './google-recaptcha';
 
 @Component({
-  imports: [FileUploadModule, FormsModule, GoogleRecaptcha],
+  imports: [FileUploadModule, FormsModule, GoogleRecaptcha, RouterLink],
   selector: 'app-upload',
   styleUrl: './upload.css',
   templateUrl: './upload.html',

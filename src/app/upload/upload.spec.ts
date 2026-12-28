@@ -1,6 +1,7 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
+import { provideRouter } from '@angular/router';
 import { FileUpload, FileUploadHandlerEvent } from 'primeng/fileupload';
 import { Upload } from './upload';
 
@@ -18,7 +19,7 @@ describe('Upload', () => {
 
     await TestBed.configureTestingModule({
       imports: [Upload],
-      providers: [provideHttpClient(), provideHttpClientTesting()],
+      providers: [provideHttpClient(), provideHttpClientTesting(), provideRouter([])],
     }).compileComponents();
 
     fixture = TestBed.createComponent(Upload);

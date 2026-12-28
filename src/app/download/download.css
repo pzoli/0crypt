@@ -1,0 +1,19 @@
+nav {
+  margin-block-end: 1rem;
+}
+
+.download-field {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  margin-block: 1rem;
+}
+
+.download-field label {
+  min-width: 9rem;
+}
+
+.download-field input {
+  flex: 1;
+  min-width: 0;
+}

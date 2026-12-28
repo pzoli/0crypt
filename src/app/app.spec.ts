@@ -1,4 +1,5 @@
 import { TestBed } from '@angular/core/testing';
+import { provideHttpClient } from '@angular/common/http';
 import { provideRouter, Router } from '@angular/router';
 import { App } from './app';
 import { routes } from './app.routes';
@@ -7,7 +8,7 @@ describe('App', () => {
   beforeEach(async () => {
     await TestBed.configureTestingModule({
       imports: [App],
-      providers: [provideRouter(routes)],
+      providers: [provideHttpClient(), provideRouter(routes)],
     })
       .compileComponents();
   });
@@ -28,5 +29,14 @@ describe('App', () => {
     expect(host.querySelector('router-outlet')).toBeTruthy();
     expect(host.querySelector('app-upload')).toBeTruthy();
     expect(host.querySelector('app-root')).toBeNull();
+  });
+
+  it('should render the download route', async () => {
+    const fixture = TestBed.createComponent(App);
+    await TestBed.inject(Router).navigateByUrl('/download');
+    fixture.detectChanges();
+    await fixture.whenStable();
+
+    expect((fixture.nativeElement as HTMLElement).querySelector('app-download')).toBeTruthy();
   });
 });

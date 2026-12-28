@@ -1,0 +1,38 @@
+<nav aria-label="Fő navigáció">
+  <a routerLink="/upload">Feltöltés</a>
+</nav>
+
+<h1>Fájl letöltése</h1>
+
+<form (ngSubmit)="downloadFile()">
+  <div class="download-field">
+    <label for="download-file-name">Fájlnév (.enc)</label>
+    <input
+      id="download-file-name"
+      name="fileName"
+      type="text"
+      [(ngModel)]="fileName"
+      required
+    />
+  </div>
+
+  <div class="download-field">
+    <label for="download-password">Jelszó</label>
+    <input
+      id="download-password"
+      name="userPassword"
+      type="password"
+      autocomplete="current-password"
+      [(ngModel)]="userPassword"
+      required
+    />
+  </div>
+
+  <button type="submit" [disabled]="downloading || !fileName || !userPassword">
+    {{ downloading ? 'Letöltés…' : 'Letöltés' }}
+  </button>
+</form>
+
+@if (errorMessage) {
+  <p role="alert">{{ errorMessage }}</p>
+}
