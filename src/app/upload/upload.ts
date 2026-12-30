@@ -1,4 +1,4 @@
-import { Component, inject, ViewChild } from '@angular/core';
+import { Component, inject, signal, ViewChild } from '@angular/core';
 import { HttpClient, HttpEventType } from '@angular/common/http';
 import { FormsModule } from '@angular/forms';
 import { RouterLink } from '@angular/router';
@@ -20,8 +20,8 @@ export class Upload {
   @ViewChild(GoogleRecaptcha) private captcha?: GoogleRecaptcha;
   readonly recaptchaSiteKey = '6Ldc-1IuAAAAACJ4nYOkr_dq6m-WPHYZJ2cNQOLg';
   captchaToken: string | null = null;
-  uploading = false;
-  progress = 0;
+  readonly uploading = signal(false);
+  readonly progress = signal<number | null>(null);
   userPassword = '';
   emails = [''];
 
@@ -41,7 +41,7 @@ export class Upload {
 
   onCustomUpload(event: FileUploadHandlerEvent, fileUpload: FileUpload): void {
     const captchaToken = this.captchaToken;
-    if (!captchaToken || this.uploading || event.files.length === 0) {
+    if (!captchaToken || this.uploading() || event.files.length === 0) {
       return;
     }
 
@@ -64,7 +64,8 @@ export class Upload {
 
     this.captchaToken = null;
     this.captcha?.reset();
-    this.uploading = true;
+    this.uploading.set(true);
+    this.progress.set(0);
 
     // FONTOS: ne állíts be manuálisan 'Content-Type: multipart/form-data' headert!
     this.http
@@ -75,19 +76,23 @@ export class Upload {
       })
       .subscribe({
         next: (httpEvent) => {
-          if (httpEvent.type === HttpEventType.UploadProgress && httpEvent.total) {
-            this.progress = Math.round((100 * httpEvent.loaded) / httpEvent.total);
+          if (httpEvent.type === HttpEventType.UploadProgress) {
+            this.progress.set(
+              httpEvent.total
+                ? Math.round((100 * httpEvent.loaded) / httpEvent.total)
+                : null,
+            );
           } else if (httpEvent.type === HttpEventType.Response) {
             console.log('Szerver válasza:', httpEvent.body);
-            this.progress = 0;
-            this.uploading = false;
+            this.progress.set(null);
+            this.uploading.set(false);
             fileUpload.clear(); // sikeres feltöltés után üríti a kiválasztott fájlokat
           }
         },
         error: (err) => {
           console.error('Feltöltési hiba:', err);
-          this.progress = 0;
-          this.uploading = false;
+          this.progress.set(null);
+          this.uploading.set(false);
         },
       });
   }

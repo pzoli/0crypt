@@ -1,5 +1,5 @@
 import { ApplicationConfig, provideBrowserGlobalErrorListeners } from '@angular/core';
-import { provideHttpClient } from '@angular/common/http';
+import { provideHttpClient, withXhr } from '@angular/common/http';
 import { provideRouter } from '@angular/router';
 import Aura from '@primeuix/themes/aura';
 import { providePrimeNG } from 'primeng/config';
@@ -10,7 +10,7 @@ const primeUiLicense = 'eyJpZCI6IjM2NGMwNzY4LTZhMzQtNDdjMy04ZTgyLTdlOTZhYmRjOThk
 export const appConfig: ApplicationConfig = {
   providers: [
     provideBrowserGlobalErrorListeners(),
-    provideHttpClient(),
+    provideHttpClient(withXhr()),
     provideRouter(routes),
     providePrimeNG({
       license: primeUiLicense,

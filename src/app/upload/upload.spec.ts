@@ -1,5 +1,5 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
-import { provideHttpClient } from '@angular/common/http';
+import { HttpEventType, provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { provideRouter } from '@angular/router';
 import { FileUpload, FileUploadHandlerEvent } from 'primeng/fileupload';
@@ -47,7 +47,7 @@ describe('Upload', () => {
     httpTesting.expectNone('http://localhost:8888/upload');
   });
 
-  it('sends the captcha response with the upload', () => {
+  it('sends the captcha response and updates the visible upload progress', async () => {
     const fileUpload = { clear: vi.fn() } as unknown as FileUpload;
     const event = { files: [new File(['contents'], 'file.txt')] } as FileUploadHandlerEvent;
     component.emails = [' one@example.com ', '', 'two@example.com'];
@@ -65,8 +65,13 @@ describe('Upload', () => {
     expect((request.request.body as FormData).get('userpassword')).toBe('upload-secret');
     expect(request.request.withCredentials).toBe(true);
     expect(component.captchaToken).toBeNull();
+    request.event({ type: HttpEventType.UploadProgress, loaded: 400, total: 1000 });
+    await fixture.whenStable();
+    expect(component.progress()).toBe(40);
+    expect((fixture.nativeElement as HTMLElement).querySelector('progress')?.value).toBe(40);
     request.flush({ uploaded: true });
     expect(fileUpload.clear).toHaveBeenCalledOnce();
+    expect(component.uploading()).toBe(false);
   });
 
   it('keeps at least one email field available', () => {

@@ -45,7 +45,7 @@
   name="file"
   [customUpload]="true"
   [multiple]="true"
-  [showUploadButton]="!!captchaToken && !uploading"
+  [showUploadButton]="!!captchaToken && !uploading()"
   [showCancelButton]="true"
   (uploadHandler)="onCustomUpload($event, fileUpload)"
   chooseLabel="Fájlok kiválasztása"
@@ -53,6 +53,18 @@
   cancelLabel="Mégse"
 />
 
-@if (progress > 0) {
-  <p>Feltöltés állapota: {{ progress }}%</p>
+@if (uploading()) {
+  @let currentProgress = progress();
+  <section class="upload-progress" aria-live="polite">
+    @if (currentProgress === null) {
+      <p role="status">A fájlok feltöltése folyamatban…</p>
+      <progress aria-label="Feltöltés folyamatban"></progress>
+    } @else if (currentProgress < 100) {
+      <p role="status">Feltöltés állapota: {{ currentProgress }}%</p>
+      <progress max="100" [value]="currentProgress" aria-label="Feltöltés állapota"></progress>
+    } @else {
+      <p role="status">A fájlok feltöltve, a szerver feldolgozza őket…</p>
+      <progress max="100" value="100" aria-label="Szerver feldolgozása"></progress>
+    }
+  </section>
 }
