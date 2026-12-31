@@ -5,6 +5,8 @@ import { RouterLink } from '@angular/router';
 import { FileUpload, FileUploadHandlerEvent, FileUploadModule } from 'primeng/fileupload';
 import { GoogleRecaptcha } from './google-recaptcha';
 
+const uploadPasswordPattern = /^[A-Za-z0-9]{8,}$/;
+
 @Component({
   imports: [FileUploadModule, FormsModule, GoogleRecaptcha, RouterLink],
   selector: 'app-upload',
@@ -25,6 +27,10 @@ export class Upload {
   userPassword = '';
   emails = [''];
 
+  get hasValidPassword(): boolean {
+    return uploadPasswordPattern.test(this.userPassword);
+  }
+
   addEmail(index: number): void {
     this.emails.splice(index + 1, 0, '');
   }
@@ -41,7 +47,7 @@ export class Upload {
 
   onCustomUpload(event: FileUploadHandlerEvent, fileUpload: FileUpload): void {
     const captchaToken = this.captchaToken;
-    if (!captchaToken || this.uploading() || event.files.length === 0) {
+    if (!captchaToken || !this.hasValidPassword || this.uploading() || event.files.length === 0) {
       return;
     }
 

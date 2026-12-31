@@ -47,11 +47,33 @@ describe('Upload', () => {
     httpTesting.expectNone('http://localhost:8888/upload');
   });
 
+  it('rejects an invalid password before sending the upload', () => {
+    const fileUpload = { clear: vi.fn() } as unknown as FileUpload;
+    const event = { files: [new File(['contents'], 'file.txt')] } as FileUploadHandlerEvent;
+    component.onCaptchaResolved('verified-token');
+    component.userPassword = 'bad pass';
+
+    expect(component.hasValidPassword).toBe(false);
+    component.onCustomUpload(event, fileUpload);
+
+    httpTesting.expectNone('http://localhost:8888/upload');
+    fixture.detectChanges();
+    expect((fixture.nativeElement as HTMLElement).querySelector('[role="alert"]')?.textContent).toContain(
+      'legalább 8 karakteres',
+    );
+  });
+
+  it('accepts exactly eight ASCII letters and digits', () => {
+    component.userPassword = 'Abcd1234';
+
+    expect(component.hasValidPassword).toBe(true);
+  });
+
   it('sends the captcha response and updates the visible upload progress', async () => {
     const fileUpload = { clear: vi.fn() } as unknown as FileUpload;
     const event = { files: [new File(['contents'], 'file.txt')] } as FileUploadHandlerEvent;
     component.emails = [' one@example.com ', '', 'two@example.com'];
-    component.userPassword = 'upload-secret';
+    component.userPassword = 'uploadsecret';
     component.onCaptchaResolved('verified-token');
 
     component.onCustomUpload(event, fileUpload);
@@ -62,7 +84,7 @@ describe('Upload', () => {
       'one@example.com',
       'two@example.com',
     ]);
-    expect((request.request.body as FormData).get('userpassword')).toBe('upload-secret');
+    expect((request.request.body as FormData).get('userpassword')).toBe('uploadsecret');
     expect(request.request.withCredentials).toBe(true);
     expect(component.captchaToken).toBeNull();
     request.event({ type: HttpEventType.UploadProgress, loaded: 400, total: 1000 });

@@ -13,9 +13,25 @@
     id="upload-password"
     type="password"
     autocomplete="new-password"
+    required
+    minlength="8"
+    pattern="[A-Za-z0-9]{8,}"
+    aria-describedby="upload-password-guidance"
+    [attr.aria-invalid]="!hasValidPassword"
     [(ngModel)]="userPassword"
     [ngModelOptions]="{ standalone: true }"
   />
+  <p
+    id="upload-password-guidance"
+    [class.password-error]="!hasValidPassword"
+    [attr.role]="hasValidPassword ? 'status' : 'alert'"
+  >
+    @if (hasValidPassword) {
+      A jelszó megfelelő.
+    } @else {
+      A feltöltéshez legalább 8 karakteres, kizárólag angol betűket (A-Z, a-z) és számjegyeket (0-9) tartalmazó jelszó szükséges.
+    }
+  </p>
 </div>
 
 <section class="email-list" aria-label="E-mail címek">
@@ -45,7 +61,7 @@
   name="file"
   [customUpload]="true"
   [multiple]="true"
-  [showUploadButton]="!!captchaToken && !uploading()"
+  [showUploadButton]="!!captchaToken && hasValidPassword && !uploading()"
   [showCancelButton]="true"
   (uploadHandler)="onCustomUpload($event, fileUpload)"
   chooseLabel="Fájlok kiválasztása"
