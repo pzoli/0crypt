@@ -2,6 +2,7 @@ import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { HttpEventType, provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { provideRouter } from '@angular/router';
+import { MessageService } from 'primeng/api';
 import { FileUpload, FileUploadHandlerEvent } from 'primeng/fileupload';
 import { Upload } from './upload';
 
@@ -67,6 +68,31 @@ describe('Upload', () => {
     component.userPassword = 'Abcd1234';
 
     expect(component.hasValidPassword).toBe(true);
+  });
+
+  it('shows upload failures in a sticky toast', () => {
+    const fileUpload = { clear: vi.fn() } as unknown as FileUpload;
+    const event = { files: [new File(['contents'], 'file.txt')] } as FileUploadHandlerEvent;
+    const messageService = fixture.debugElement.injector.get(MessageService);
+    const addMessage = vi.spyOn(messageService, 'add');
+    component.userPassword = 'uploadsecret';
+    component.onCaptchaResolved('verified-token');
+    component.onCustomUpload(event, fileUpload);
+
+    httpTesting.expectOne('http://localhost:8888/upload').flush(
+      { message: 'A feltöltés elutasítva.' },
+      { status: 500, statusText: 'Server Error' },
+    );
+
+    expect(addMessage).toHaveBeenCalledWith(
+      expect.objectContaining({
+        severity: 'error',
+        summary: 'Feltöltési hiba',
+        detail: 'A feltöltés elutasítva.',
+        sticky: true,
+      }),
+    );
+    expect(component.uploading()).toBe(false);
   });
 
   it('sends the captcha response and updates the visible upload progress', async () => {

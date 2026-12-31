@@ -2,12 +2,15 @@
   <a routerLink="/upload">Feltöltés</a>
 </nav>
 
+<p-toast position="top-right" />
+
 <h1>Fájl letöltése</h1>
 
 <form (ngSubmit)="downloadFile()">
   <div class="download-field">
     <label for="download-file-name">Fájlnév (.enc)</label>
     <input
+      pInputText
       id="download-file-name"
       name="fileName"
       type="text"
@@ -19,6 +22,7 @@
   <div class="download-field">
     <label for="download-password">Jelszó</label>
     <input
+      pInputText
       id="download-password"
       name="userPassword"
       type="password"
@@ -32,7 +36,3 @@
     {{ downloading ? 'Letöltés…' : 'Letöltés' }}
   </button>
 </form>
-
-@if (errorMessage) {
-  <p role="alert">{{ errorMessage }}</p>
-}

@@ -2,6 +2,7 @@ import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { provideRouter } from '@angular/router';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
+import { MessageService } from 'primeng/api';
 import { Download } from './download';
 
 describe('Download', () => {
@@ -51,6 +52,30 @@ describe('Download', () => {
 
     expect(createObjectUrl).toHaveBeenCalledOnce();
     expect(clickAnchor).toHaveBeenCalledOnce();
+    expect(component.downloading).toBe(false);
+  });
+
+  it('shows download failures in a sticky toast', () => {
+    const messageService = fixture.debugElement.injector.get(MessageService);
+    const addMessage = vi.spyOn(messageService, 'add');
+    component.fileName = 'missing.enc';
+    component.userPassword = 'wrong-password';
+
+    component.downloadFile();
+
+    httpTesting.expectOne('http://localhost:8888/download/missing.enc').flush(
+      new Blob(['not found']),
+      { status: 404, statusText: 'Not Found' },
+    );
+
+    expect(addMessage).toHaveBeenCalledWith(
+      expect.objectContaining({
+        severity: 'error',
+        summary: 'Letöltési hiba',
+        detail: expect.stringContaining('HTTP 404'),
+        sticky: true,
+      }),
+    );
     expect(component.downloading).toBe(false);
   });
 });

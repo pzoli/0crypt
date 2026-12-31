@@ -1,16 +1,21 @@
-import { HttpClient } from '@angular/common/http';
+import { HttpClient, HttpErrorResponse } from '@angular/common/http';
 import { Component, inject } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { RouterLink } from '@angular/router';
+import { MessageService } from 'primeng/api';
+import { InputTextModule } from 'primeng/inputtext';
+import { ToastModule } from 'primeng/toast';
 
 @Component({
-  imports: [FormsModule, RouterLink],
+  imports: [FormsModule, InputTextModule, RouterLink, ToastModule],
+  providers: [MessageService],
   selector: 'app-download',
   styleUrl: './download.css',
   templateUrl: './download.html',
 })
 export class Download {
   private readonly http = inject(HttpClient);
+  private readonly messageService = inject(MessageService);
   private readonly apiBaseUrl =
     window.location.hostname === 'localhost'
       ? 'http://localhost:8888'
@@ -19,7 +24,6 @@ export class Download {
   fileName = '';
   userPassword = '';
   downloading = false;
-  errorMessage = '';
 
   downloadFile(): void {
     const fileName = this.fileName.trim();
@@ -32,7 +36,6 @@ export class Download {
       this.apiBaseUrl,
     );
     this.downloading = true;
-    this.errorMessage = '';
 
     this.http
       .get(url.toString(), {
@@ -44,7 +47,7 @@ export class Download {
       .subscribe({
         next: (response) => {
           if (!response.body) {
-            this.errorMessage = 'A letöltött fájl üres.';
+            this.showDownloadError('A letöltött fájl üres.');
             this.downloading = false;
             return;
           }
@@ -59,10 +62,29 @@ export class Download {
         },
         error: (error: unknown) => {
           console.error('Letöltési hiba:', error);
-          this.errorMessage = 'A fájl letöltése nem sikerült. Ellenőrizd a fájlnevet és a jelszót.';
+          this.showDownloadError(this.getDownloadErrorDetail(error));
           this.downloading = false;
         },
       });
+  }
+
+  private showDownloadError(detail: string): void {
+    this.messageService.add({
+      severity: 'error',
+      summary: 'Letöltési hiba',
+      detail,
+      sticky: true,
+    });
+  }
+
+  private getDownloadErrorDetail(error: unknown): string {
+    if (error instanceof HttpErrorResponse) {
+      return error.status === 0
+        ? 'A szerver nem érhető el. Ellenőrizd a hálózati kapcsolatot, majd próbáld újra.'
+        : `A fájl letöltése nem sikerült. Ellenőrizd a fájlnevet és a jelszót. (HTTP ${error.status})`;
+    }
+
+    return 'A fájl letöltése nem sikerült. Ellenőrizd a fájlnevet és a jelszót.';
   }
 
   private getDownloadName(contentDisposition: string | null, fileName: string): string {

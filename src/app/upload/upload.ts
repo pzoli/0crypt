@@ -1,20 +1,25 @@
 import { Component, inject, signal, ViewChild } from '@angular/core';
-import { HttpClient, HttpEventType } from '@angular/common/http';
+import { HttpClient, HttpErrorResponse, HttpEventType } from '@angular/common/http';
 import { FormsModule } from '@angular/forms';
 import { RouterLink } from '@angular/router';
+import { MessageService } from 'primeng/api';
 import { FileUpload, FileUploadHandlerEvent, FileUploadModule } from 'primeng/fileupload';
+import { InputTextModule } from 'primeng/inputtext';
+import { ToastModule } from 'primeng/toast';
 import { GoogleRecaptcha } from './google-recaptcha';
 
 const uploadPasswordPattern = /^[A-Za-z0-9]{8,}$/;
 
 @Component({
-  imports: [FileUploadModule, FormsModule, GoogleRecaptcha, RouterLink],
+  imports: [FileUploadModule, FormsModule, GoogleRecaptcha, InputTextModule, RouterLink, ToastModule],
+  providers: [MessageService],
   selector: 'app-upload',
   styleUrl: './upload.css',
   templateUrl: './upload.html',
 })
 export class Upload {
   private readonly http = inject(HttpClient);
+  private readonly messageService = inject(MessageService);
   private readonly uploadUrl =
     window.location.hostname === 'localhost'
       ? 'http://localhost:8888/upload'
@@ -99,7 +104,36 @@ export class Upload {
           console.error('Feltöltési hiba:', err);
           this.progress.set(null);
           this.uploading.set(false);
+          this.messageService.add({
+            severity: 'error',
+            summary: 'Feltöltési hiba',
+            detail: this.getUploadErrorDetail(err),
+            sticky: true,
+          });
         },
       });
+  }
+
+  private getUploadErrorDetail(error: unknown): string {
+    if (error instanceof HttpErrorResponse) {
+      const body: unknown = error.error;
+      if (typeof body === 'string' && body.trim()) {
+        return body;
+      }
+      if (typeof body === 'object' && body !== null) {
+        const responseBody = body as Record<string, unknown>;
+        for (const field of ['message', 'detail', 'error']) {
+          const value = responseBody[field];
+          if (typeof value === 'string' && value.trim()) {
+            return value;
+          }
+        }
+      }
+      return error.status === 0
+        ? 'A szerver nem érhető el. Ellenőrizd a hálózati kapcsolatot, majd próbáld újra.'
+        : `A feltöltés nem sikerült (HTTP ${error.status}).`;
+    }
+
+    return 'Váratlan hiba történt a feltöltés közben.';
   }
 }
